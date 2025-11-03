@@ -33,7 +33,7 @@
 
 ### 1. Клонировать репозиторий
 ```bash
-git clone https://github.com/username/todobot.git
+git clone https://github.com/Keram-Gog/todobot.git
 cd todobot
 ```
 ### 2. Создать .env файл
