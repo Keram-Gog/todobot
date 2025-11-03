@@ -1,0 +1,92 @@
+version: "3.9"
+
+services:
+  postgres:
+    container_name: postgres_container
+    image: postgres:16.1-alpine3.18
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
+    ports:
+      - "${DB_PORT}:${DB_PORT}"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - .:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d ${DB_NAME} -U ${DB_USER}"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    restart: unless-stopped
+    networks:
+      - my_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis_container
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - my_network
+
+  api:
+    build:
+      context: .
+      dockerfile: todo_list/Dockerfile
+    container_name: api
+    command: ["sh", "todo_list/start.sh"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - .:/app
+    networks:
+      - my_network
+
+  worker:
+    build:
+      context: .
+      dockerfile: todo_list/Dockerfile
+    container_name: celery_worker
+    command: celery -A todo_list worker --loglevel=info
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - .:/app
+    networks:
+      - my_network
+
+  bot:
+    build:
+      context: .
+      dockerfile: bot/Dockerfile
+    container_name: bot
+    command: ["python", "bot/run_bot.py"]
+    depends_on:
+      - redis
+    volumes:
+      - .:/bot
+    networks:
+      - my_network
+
+volumes:
+  pg_data:
+  redis_data:
+
+networks:
+  my_network:
+    driver: bridge

@@ -1,0 +1,30 @@
+@startuml
+title  Component Diagram
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam backgroundColor #ffffff
+skinparam defaultFontName "Arial"
+
+package "Frontend Layer" {
+    [ Telegram Bot] as Bot
+}
+
+package "Backend Layer" {
+    [ Django REST API] as API
+    [ Celery Worker] as Worker
+}
+
+package "Infrastructure Layer" {
+    [ PostgreSQL ] as DB
+    [ Redis ] as Redis
+}
+
+Bot --> API : REST API calls (HTTP)
+API --> DB : ORM queries
+API --> Redis : push async tasks
+Worker --> Redis : consume tasks
+Worker --> API : callback / status updates
+
+@enduml
